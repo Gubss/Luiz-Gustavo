@@ -1,0 +1,43 @@
+{
+  "versao": "2026-11-21",
+  "nota": "Vocabulário único de ações e câmeras do kit (Bigorna 21/11, missão Estúdio C). Fonte para: acoes.js e planos.js (implementação), Radar (tabela 'fala → ação → câmera' do .md exportado) e filtro-roteiro.mjs (parte E). Ação ou câmera fora desta lista = 'trabalho novo'. Ao criar um verbo novo no kit, acrescente aqui no mesmo dia.",
+  "formato": "Na tabela do .md: verbo(quem, objeto/alvo) — ex.: pega(Pai, lata), cai(lata, tapete), costas(Pai, lata). Vários verbos na mesma fala separados por ' + '. Fora do vocabulário: 'trabalho novo: <descrição curta>'.",
+  "acoes": {
+    "pega":     { "uso": "pega(quem, objeto[, de quem])", "o_que": "a mão entra por baixo do objeto (palma), levanta e traz para a palma do próprio braço; tomar da mão de outro também é pega" },
+    "entrega":  { "uso": "entrega(quem, objeto, para quem)", "o_que": "o objeto sai da palma de quem e termina nas mãos do outro (o pega ao contrário)" },
+    "segura":   { "uso": "segura(quem, objeto)", "o_que": "objeto de pé em cima da palma, braço na horizontal (pose aprovada no Tal Pai v3)" },
+    "segura2":  { "uso": "segura2(quem, objeto)", "o_que": "objeto no peito, preso pelas duas mãos nas laterais" },
+    "larga":    { "uso": "larga(quem, objeto, onde)", "o_que": "o braço despenca, a palma sai de baixo e o objeto cai reto até apoiar (é o cai iniciado por uma mão)" },
+    "cai":      { "uso": "cai(objeto, onde)", "o_que": "queda com gravidade até a superfície, termina de pé e apoiado; pode balançar na queda" },
+    "joga":     { "uso": "joga(quem, objeto, alvo)", "o_que": "o objeto sai da mão num arco (gravidade) e para no alvo ou no chão" },
+    "quica":    { "uso": "quica(quem, bola)", "o_que": "a mão empurra a bola, ela bate no chão e volta para a mão; no último quique a bola segue sozinha e para" },
+    "rola":     { "uso": "rola(quem, bola, até)", "o_que": "a mão por cima puxa a bola rolando no chão (giro pelo centro)" },
+    "abre":     { "uso": "abre(quem, tampa)", "o_que": "a mão dá um toque na borda solta, a tampa sobe junto e cai aberta sozinha até encostar no chão; sem mão: a tampa abre na queda" },
+    "bate":     { "uso": "bate(quem, objeto, alvo)", "o_que": "o objeto na mão desce até encostar no alto do alvo sem entrar (chinelada); depois PÁ, galo e estrelas" },
+    "senta":    { "uso": "senta(quem[, onde])", "o_que": "sentado no chão ou no móvel, bumbum apoiado" },
+    "ajoelha":  { "uso": "ajoelha(quem[, curva])", "o_que": "de joelhos, pontas dos pés no chão, tronco curvado o quanto precisar" },
+    "deita":    { "uso": "deita(quem[, embaixo de])", "o_que": "deitado de bruços (ex.: embaixo do tapete, calombo)" },
+    "anda":     { "uso": "anda(quem, até)", "o_que": "passo com pernas e braços alternados até o ponto; gira por trás quando o rosto não pode aparecer" },
+    "aponta":   { "uso": "aponta(quem, alvo)", "o_que": "braço estendido na direção do alvo, mão acima dos objetos (não cola na lata pela perspectiva)" },
+    "ergue":    { "uso": "ergue(quem[, objeto])", "o_que": "braço para cima e para fora, sem passar pela nuca (comemorar, mostrar o alto)" },
+    "encosta":  { "uso": "encosta(quem, onde)", "o_que": "a mão livre espalmada numa superfície (batente, parede)" },
+    "zonzo":    { "uso": "zonzo(quem)", "o_que": "balanço de tronco e cabeça; o que está na palma acompanha" },
+    "fala":     { "uso": "fala(quem)", "o_que": "boca sincronizada com a voz, rosto conforme a emoção" },
+    "come":     { "uso": "come(Thor, onde)", "o_que": "focinho na tigela/taça, cabeça subindo e descendo" },
+    "cheira":   { "uso": "cheira(Thor, alvo)", "o_que": "Thor perto do alvo, cabeça fungando" },
+    "bracoPorta": { "uso": "bracoPorta(Mãe, objeto)", "o_que": "só o braço da mãe sai do batente com o objeto na mão (ombro escondido)" }
+  },
+  "cameras": {
+    "costas":      { "uso": "costas(quem, alvo)", "o_que": "3/4 atrás de quem, sem o rosto dele; o alvo e as mãos à vista (pai e mãe: regra do rosto)" },
+    "nuca":        { "uso": "nuca(quem)", "o_que": "nuca e ombros de perto, por trás (pancada no alto da cabeça, imitação)" },
+    "insertPalma": { "uso": "insertPalma(quem, objeto)", "o_que": "insert frontal 3/4 baixo da palma com o objeto; corta abaixo do queixo" },
+    "closeRosto":  { "uso": "closeRosto(quem)", "o_que": "close do rosto (só menino, avó e Thor)" },
+    "closeObjeto": { "uso": "closeObjeto(objeto)", "o_que": "close baixo no objeto citado (zoom só no objeto da fala)" },
+    "baixo":       { "uso": "baixo(objeto)", "o_que": "câmera rente ao chão olhando o objeto (lata no tapete)" },
+    "deDentro":    { "uso": "deDentro(objeto, quem)", "o_que": "de dentro do objeto (lata, gaveta, armário) olhando para quem chega" },
+    "orbita":      { "uso": "orbita(alvo)", "o_que": "gira em volta do alvo durante a fala (revelação, triunfo)" },
+    "aberto":      { "uso": "aberto(alvo)", "o_que": "plano aberto do cômodo com todos à vista; quem não pode mostrar rosto fica de costas" },
+    "porta":       { "uso": "porta(lado)", "o_que": "batente da porta do corredor, de onde sai o braço da mãe" },
+    "rel":         { "uso": "rel(quem, dx, dy, dz, alvo)", "o_que": "posição livre no referencial de quem (x lado, y alto, z frente), mirando o alvo; usar quando nenhum outro serve" }
+  }
+}

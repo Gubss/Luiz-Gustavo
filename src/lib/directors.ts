@@ -9,13 +9,14 @@ import { getSettings } from "./settings";
 import { spokenLines } from "./script-lines";
 import type { ScriptContent } from "./generator";
 import { directionLessonsBlock } from "./lessons";
+import { hasKit, kitInstruction, kitPayload, kitPendencias, kitTable } from "./kit-vocabulary";
 
 export const STAGES = ["scene", "photography", "sound", "integration"] as const;
 export type Stage = typeof STAGES[number];
 export const STAGE_LABELS: Record<Stage,string> = {scene:"Diretor de cena",photography:"Diretor de fotografia",sound:"Diretor de som e trilha",integration:"Integração"};
 const text = z.string().trim().min(1);
-const scene = z.object({id:text,falaInicial:z.number().int().min(1),falaFinal:z.number().int().min(1),intencao:text,atuacao:text,posicoes:text,movimento:text,continuidade:text,ritmo:text}).strict();
-const photoScene = z.object({cenaId:text,plano:text,camera:text,luz:text,cor:text,composicao:text,transicao:text}).strict();
+const scene = z.object({id:text,falaInicial:z.number().int().min(1),falaFinal:z.number().int().min(1),intencao:text,atuacao:text,posicoes:text,movimento:text,continuidade:text,ritmo:text,acoesKit:text.optional()}).strict();
+const photoScene = z.object({cenaId:text,plano:text,camera:text,luz:text,cor:text,composicao:text,transicao:text,cameraKit:text.optional()}).strict();
 const soundLine = z.object({falaId:z.number().int().min(1),intencao:text,entrega:text,pausas:text}).strict();
 const soundScene = z.object({cenaId:text,ambiencia:text,foley:text,efeitos:text,musica:text,mixagem:text}).strict();
 export const SceneSchema = z.object({cenas:z.array(scene).min(1),pendencias:z.array(text)}).strict();
@@ -83,7 +84,9 @@ export async function channelDirectionLessons(ideaId:string){
 }
 export function directionRequest(stage:Exclude<Stage,"integration">,content:string,run:Pick<DirectionRun,"study"|"reference"|"scene"|"photography">,intentions:string[]=[],lessons=""){
  const data=JSON.parse(content) as ScriptContent;
- return {system:SYSTEM+(intentions.length?"\n"+INTENTIONS:"")+(lessons?"\n"+lessons:"")+"\n"+TASKS[stage],user:JSON.stringify({...(intentions.length?{intencoesDoGubs:intentions}:{}),roteiro:spokenLines(data),acontecimentosAprovados:(data.cenas??[]).map(s=>({acao:s.acao})),duracaoEstimada:data.duracaoSeg,referencia:JSON.parse(run.reference),instrucoesDoUsuario:instructionsFor(stage,run.study),...(stage!=="scene"?{encenacao:JSON.parse(run.scene!)}:{}),...(stage==="sound"?{fotografia:JSON.parse(run.photography!)}:{})})};
+ // Canal com kit 3D (Estúdio C, 21/11): cena e fotografia escrevem na língua do kit (acoesKit / cameraKit).
+ const kit=stage!=="sound"&&hasKit((JSON.parse(run.reference) as {name?:string}).name);
+ return {system:SYSTEM+(intentions.length?"\n"+INTENTIONS:"")+(lessons?"\n"+lessons:"")+"\n"+TASKS[stage]+(kit?kitInstruction(stage):""),user:JSON.stringify({...(intentions.length?{intencoesDoGubs:intentions}:{}),...(kit?kitPayload(stage):{}),roteiro:spokenLines(data),acontecimentosAprovados:(data.cenas??[]).map(s=>({acao:s.acao})),duracaoEstimada:data.duracaoSeg,referencia:JSON.parse(run.reference),instrucoesDoUsuario:instructionsFor(stage,run.study),...(stage!=="scene"?{encenacao:JSON.parse(run.scene!)}:{}),...(stage==="sound"?{fotografia:JSON.parse(run.photography!)}:{})})};
 }
 export const isDirectionRunning=(run:DirectionRun|null)=>Boolean(run?.runningStage && Date.now()-run.updatedAt.getTime()<15*60_000);
 export function nextStage(run:DirectionRun|null):Stage|null{for(const stage of STAGES)if(!run?.[stage])return stage;return null;}
@@ -120,7 +123,7 @@ export function integrate(content:string,scenes:Scenes,photos:Photos,sounds:Soun
  validateCoverage(scenes.cenas,lines.length);validatePhoto(photos,scenes);validateSound(sounds,scenes,lines.length);
  const weights=lines.map(l=>Math.max(1,l.text.split(/\s+/).length));const total=weights.reduce((a,b)=>a+b,0);
  const duration=Math.max(1,data.duracaoSeg||total/2.5);let cursor=0;
- return {duracaoEstimada:duration,tempos:"estimados; sincronizar ao áudio real",pendencias:[...scenes.pendencias,...photos.pendencias,...sounds.pendencias],cenas:scenes.cenas.map((s,i)=>{const start=cursor;cursor+=duration*weights.slice(s.falaInicial-1,s.falaFinal).reduce((a,b)=>a+b,0)/total;return {...s,inicioEstimado:Math.round(start*10)/10,fimEstimado:Math.round(cursor*10)/10,fotografia:photos.cenas[i],som:sounds.cenas[i],interpretacao:sounds.falas.slice(s.falaInicial-1,s.falaFinal)};})};
+ return {duracaoEstimada:duration,tempos:"estimados; sincronizar ao áudio real",pendencias:[...scenes.pendencias,...photos.pendencias,...sounds.pendencias,...(scenes.cenas.some(s=>s.acoesKit)||photos.cenas.some(p=>p.cameraKit)?kitPendencias(scenes.cenas.map((s,i)=>({...s,fotografia:photos.cenas[i]}))):[])],cenas:scenes.cenas.map((s,i)=>{const start=cursor;cursor+=duration*weights.slice(s.falaInicial-1,s.falaFinal).reduce((a,b)=>a+b,0)/total;return {...s,inicioEstimado:Math.round(start*10)/10,fimEstimado:Math.round(cursor*10)/10,fotografia:photos.cenas[i],som:sounds.cenas[i],interpretacao:sounds.falas.slice(s.falaInicial-1,s.falaFinal)};})};
 }
 export async function runDirector(ideaId:string,versionId:string,stage:Stage){
  if(!STAGES.includes(stage))throw new Error("Etapa inválida.");
@@ -172,7 +175,12 @@ export async function directionExport(ideaId:string,versionId:string,content:str
  if(idea.currentVersionId!==versionId||idea.approvedVersionId!==versionId||hashScript(content)!==run.sourceHash)return "\n\n## Direção indisponível\nA versão atual precisa de aprovação; não produzir usando direções antigas.";
  if(!run.integration)return "\n\n## Direção em andamento\nPróxima etapa: "+STAGE_LABELS[nextStage(run)!]+(run.error?"\nPendência: "+run.error:"");
  if(!run.approvedAt)return "\n\n## Direção integrada aguardando aprovação\nConfira a direção desta versão no Radar e aprove antes de levar ao Estúdio.";
- return "\n\n## Direção integrada da versão aprovada\nMetadados separados; falas e acontecimentos permanecem no roteiro acima. Tempos estimados, não medidos.\n\n```json\n"+JSON.stringify(JSON.parse(run.integration),null,2)+"\n```";
+ return "\n\n## Direção integrada da versão aprovada\nMetadados separados; falas e acontecimentos permanecem no roteiro acima. Tempos estimados, não medidos.\n\n"+kitSection(run.integration)+"```json\n"+JSON.stringify(JSON.parse(run.integration),null,2)+"\n```";
+}
+/** Tabela do kit antes do JSON (o filtro-roteiro.mjs e a prancheta leem esta seção). */
+function kitSection(integration:string){
+ const t=kitTable((JSON.parse(integration) as {cenas?:Parameters<typeof kitTable>[0]}).cenas??[]);
+ return t?t+"\n\n":"";
 }
 
 /** Whole remaining pipeline; future outputs are budgeted as inputs, not treated as empty context. */
