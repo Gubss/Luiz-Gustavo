@@ -390,6 +390,10 @@ test("segunda passada confere o checklist do Gubs inteiro (historinha, conta em 
     contas: [],
     viradaPlantada: true,
     fechoCerto: true,
+    ganchoPergunta: true,
+    falaPrimeiroAcontecimento: 2,
+    personagensComFala: 2,
+    pontosMortos: [],
     veredito: "ok",
   };
   assert.deepEqual(reviewPoints(code, base).points, []);
