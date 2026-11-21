@@ -12,6 +12,7 @@ import {effectiveInstructions} from "./directions";
  */
 import { z } from "zod";
 import { type ScenePlan } from "./direction-study";
+import { durationReference } from "./script-direction-check";
 import { scopedRules, channelIdentity, completeSample, recipeEvidence } from "./script-context";
 import { appendVersion, ensureProjectCode, changeCategory } from "./script-versions";
 import { ideaExport, exportScript } from "./script-export";
@@ -123,7 +124,7 @@ export function profileBlock(c: ChannelWithScripts, format: PlaybookFormat, opts
     `# PERFIL DO MEU CANAL: ${c.name}`,
     line("Formato principal", formatLabel((c.format as PlaybookFormat) ?? "short", true)),
     line("Plataformas", c.platforms),
-    c.durationMinSec && c.durationMaxSec ? `Duração: ${c.durationMinSec}–${c.durationMaxSec}s; a história decide, sem cortar piada nem lógica para encurtar.` : c.durationSec ? `Duração alvo: ${c.durationSec}s` : null,
+    c.durationMinSec && c.durationMaxSec ? durationReference(c.durationMinSec, c.durationMaxSec) : c.durationSec ? `Duração alvo: ${c.durationSec}s` : null,
     line("Identidade do canal", channelIdentity(c.concept, opts.formatName)),
     line("Personagens", channelIdentity(c.characters, opts.formatName)),
     // Com "como o meu canal faz este formato" preenchido, o resumo de formatos do perfil fica de fora (ele junta todos os formatos).
@@ -568,13 +569,13 @@ RETENÇÃO (Shorts e TikTok; quem assiste chega pelo feed e não conhece a famí
 - No máximo 3 personagens com fala; o resto é reação, ação ou objeto.
 - Uma pista dita de passagem no meio vira a resposta no fim. Resposta só no fim.
 - Última fala ou imagem emenda na primeira (mesmo objeto ou mesma frase) e o vídeo acaba nela. Nada depois dela.
-- Tamanho: conte ~2,3 palavras por segundo de fala e some ~20% para ações sem fala. Respeite o teto de duração do perfil; se a história não couber, corte personagem, digressão ou tentativa repetida, nunca a lógica nem a melhor piada.
+- Tamanho: conte ~2,3 palavras por segundo de fala e some ~20% para ações sem fala. Mire a duração de referência do perfil: ela orienta, não reprova. Se a história precisar de mais (90 s ou mais), escreva em pendencias \"Duração acima da referência porque: <motivo>\". Antes de alongar, corte personagem, digressão ou tentativa repetida, nunca a lógica nem a melhor piada.
 - Em pendencias, escreva sempre: "Quadro 1 sugerido: <imagem mais forte do vídeo, entendida sem som>" e "Primeiro acontecimento na fala <n>".
 `;
 
 function scriptPrompt(ctx: GeneratorContext, idea: { theme: string; chosenTitle: string | null; ideaData: string | null }, title: string, extra: string) {
  const d=parse<IdeaData>(idea.ideaData);
- return [ctx.block, "# IDEIA PARA ROTEIRIZAR", "Título: "+title, "Tema: "+idea.theme, isRetell(d,ctx.videoFormat.id)?"RECONTAR NO FORMATO preservando a premissa; gancho antigo não se aplica":"", "Premissa invariável: "+(d?.premissa??idea.theme), "Gancho sugerido: "+(isRetell(d,ctx.videoFormat.id)?"a definir neste formato":d?.gancho??""), "Formato: "+ctx.videoFormat.name, ctx.channel.durationMinSec && ctx.channel.durationMaxSec ? "Duração permitida: "+ctx.channel.durationMinSec+" a "+ctx.channel.durationMaxSec+"s; a história decide." : ctx.channel.durationSec?"Duração estimada desejada: "+ctx.channel.durationSec+"s":"", extra?"Pedido: "+extra:""].filter(Boolean).join("\n")+ownBlock(d);
+ return [ctx.block, "# IDEIA PARA ROTEIRIZAR", "Título: "+title, "Tema: "+idea.theme, isRetell(d,ctx.videoFormat.id)?"RECONTAR NO FORMATO preservando a premissa; gancho antigo não se aplica":"", "Premissa invariável: "+(d?.premissa??idea.theme), "Gancho sugerido: "+(isRetell(d,ctx.videoFormat.id)?"a definir neste formato":d?.gancho??""), "Formato: "+ctx.videoFormat.name, ctx.channel.durationMinSec && ctx.channel.durationMaxSec ? durationReference(ctx.channel.durationMinSec, ctx.channel.durationMaxSec) : ctx.channel.durationSec?"Duração estimada desejada: "+ctx.channel.durationSec+"s":"", extra?"Pedido: "+extra:""].filter(Boolean).join("\n")+ownBlock(d);
 }
 /** História (a) ou ideia (b) do Gubs: a lista Preservar e as regras gerais vão em todo pedido sobre o roteiro, inclusive correções. */
 function ownBlock(d:IdeaData|null) {

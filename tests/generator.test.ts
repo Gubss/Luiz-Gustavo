@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { withSse } from "./anthropic-sse";
 import { execSync } from "node:child_process";
 import { rmSync } from "node:fs";
+import { durationReference } from "../src/lib/script-direction-check";
 
 process.env.DATABASE_URL = "file:./test-generator.db";
 process.env.ANTHROPIC_API_KEY = "sk-ant-test";
@@ -473,7 +474,7 @@ test("estudo fica fora do roteirista, preserva falas e referência do canal", as
  const idea={theme:value("Tema"),chosenTitle:value("Título"),ideaData:JSON.stringify({premissa:value("Premissa invariável"),gancho:value("Gancho sugerido")}),status:"IDEA",scriptData:null,returnNotes:null};
  const req=buildScriptRequest(context as never,idea,idea.chosenTitle,"","nova");
  assert.equal(req.system,historical.system);assert.equal(req.user,historical.user);
- const ranged={...context,channel:{durationSec:120,durationMinSec:60,durationMaxSec:180},block:context.block.replace("Duração alvo: 120s","Duração: 60–180s; a história decide, sem cortar piada nem lógica para encurtar.")};
+ const ranged={...context,channel:{durationSec:120,durationMinSec:60,durationMaxSec:180},block:context.block.replace("Duração alvo: 120s",durationReference(60,180))};
  const range=buildScriptRequest(ranged as never,idea,idea.chosenTitle,"","nova");
- assert.match(range.user,/Duração permitida: 60 a 180s/);assert.doesNotMatch(range.user,/90s|120s|Travelling/);
+ assert.match(range.user,/Duração de referência: mire 60 a 180s \(orienta, não reprova\)/);assert.doesNotMatch(range.user,/90s|120s|Travelling/);
  });
